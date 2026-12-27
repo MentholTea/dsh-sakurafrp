@@ -21,7 +21,7 @@ import { installFrpc, checkInstalled, fetchClients, pickAsset, extractSakuraVers
 import { resolveDshHome, resolveFrpcPath, displayPath } from './paths.mjs'
 
 export const name = 'natfrp'
-export const inject = ['credentials', 'webServer', 'timer', 'connection']
+export const inject = ['credentials', 'webServer', 'connection']
 
 /**
  * 插件自身版本号，显示在设置页/侧边栏标题旁。

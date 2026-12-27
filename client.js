@@ -1927,8 +1927,22 @@ window.__ModuleLoader__.load({
 
     function ensureSidebarCss() {
       if (typeof document === 'undefined') return
-      if (document.querySelector(`style[data-plugin-css="${SIDEBAR_CSS_ID}"]`) !== null) return
-      const css = `
+      const STYLE_SEL = `style[data-plugin-css="${SIDEBAR_CSS_ID}"]`
+      // style 内容来自本模块的常量；把它也当指纹的一部分，规则改了而页面没刷新时
+      // （HMR 只重跑模块、不重载文档），就地替换旧样式，免得新规则永远挂不上。
+      const css = buildSidebarCss()
+      const existing = document.querySelector(STYLE_SEL)
+      if (existing !== null && existing.textContent === css) return
+      const tag = document.createElement('style')
+      tag.dataset.plugin = 'dsh-sakurafrp'
+      tag.dataset.pluginCss = SIDEBAR_CSS_ID
+      tag.textContent = css
+      if (existing !== null) existing.replaceWith(tag)
+      else document.head.appendChild(tag)
+    }
+
+    function buildSidebarCss() {
+      return `
 /* 定位方式不依赖 DSH 的构建哈希类名（前缀随版本变）：
    本插件那一行的 aria-label 固定为「内网穿透」。
    状态写在 body 上（React 重渲染不会冲掉），ARIA 只用于定位行。
@@ -1958,6 +1972,17 @@ body[data-natfrp-state="green"] button[aria-label="内网穿透"]::after {
 }
 body[data-natfrp-state="red"] button[aria-label="内网穿透"]::after {
   background: #ef4444;
+}
+
+/* ── 给宿主的「取消固定」按钮让位（DSH 0.4 起新增）──
+   新版侧边栏在行 hover 时把 .panelRow 的 padding-right 从 38px 临时收窄到 7px，
+   并在 .panelEntry 右缘（right:0，28×28）浮出一个固定按钮；本插件追加在行尾的
+   状态点与开关会跟着右移、正好落进按钮的位置，鼠标悬停时两者叠在一起。
+   这里在展开模式下把右侧留白固定回 38px：状态点/开关始终停在固定按钮左侧，
+   非悬停时视觉不变。折叠模式（narrow，36×36 只有图标）不套用，免得挤压图标行。
+   特异性 (0,2,2) 高于宿主的 .panelEntryWide .panelRow (0,2,0)，不依赖其哈希类名。 */
+body[data-natfrp-mode="wide"] button[aria-label="内网穿透"] {
+  padding-right: 38px;
 }
 
 /* ── 开关（可点，红/绿表示开/关）──
@@ -2002,11 +2027,6 @@ body[data-natfrp-mode="narrow"] button[aria-label="内网穿透"] > .natfrp-swit
   display: none;  /* 折叠模式空间不足，只在展开时提供开关 */
 }
 `.trim()
-      const tag = document.createElement('style')
-      tag.dataset.plugin = 'dsh-sakurafrp'
-      tag.dataset.pluginCss = SIDEBAR_CSS_ID
-      tag.textContent = css
-      document.head.appendChild(tag)
     }
 
     // 把状态写到 document.body（而不是行元素）：
